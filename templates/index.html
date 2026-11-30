@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediksi Risiko Penyakit Jantung - Random Forest</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-danger text-white py-3">
+                    <h4 class="mb-0">Sistem Prediksi Risiko Penyakit Jantung</h4>
+                    <small>Algoritma Random Forest Classifier (n_estimators=100, max_depth=None)</small>
+                </div>
+                <div class="card-body p-4">
+
+                    {% if prediction is not none %}
+                        {% if prediction == 1 %}
+                        <div class="alert alert-danger" role="alert">
+                            <h5 class="alert-heading">Hasil Prediksi: BERISIKO PENYAKIT JANTUNG (Kelas 1)</h5>
+                            <p class="mb-0">Probabilitas Risiko: <strong>{{ probability }}%</strong>. Disarankan segera melakukan pemeriksaan medis lanjutan.</p>
+                        </div>
+                        {% elif prediction == 0 %}
+                        <div class="alert alert-success" role="alert">
+                            <h5 class="alert-heading">Hasil Prediksi: TIDAK BERISIKO / SEHAT (Kelas 0)</h5>
+                            <p class="mb-0">Probabilitas Risiko: <strong>{{ probability }}%</strong>. Tetap pertahankan pola hidup sehat.</p>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-warning">{{ prediction }}</div>
+                        {% endif %}
+                    {% endif %}
+
+                    <form method="POST">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Usia (age)</label>
+                                <input type="number" step="any" name="age" class="form-control" value="{{ input_data.get('age', 54) }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Jenis Kelamin (sex)</label>
+                                <select name="sex" class="form-select">
+                                    <option value="1" {% if input_data.get('sex', 1) == 1 %}selected{% endif %}>1 - Laki-laki</option>
+                                    <option value="0" {% if input_data.get('sex') == 0 %}selected{% endif %}>0 - Perempuan</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Tipe Nyeri Dada (cp: 0-3)</label>
+                                <select name="cp" class="form-select">
+                                    <option value="0" {% if input_data.get('cp', 0) == 0 %}selected{% endif %}>0 - Typical Angina</option>
+                                    <option value="1" {% if input_data.get('cp') == 1 %}selected{% endif %}>1 - Atypical Angina</option>
+                                    <option value="2" {% if input_data.get('cp') == 2 %}selected{% endif %}>2 - Non-anginal Pain</option>
+                                    <option value="3" {% if input_data.get('cp') == 3 %}selected{% endif %}>3 - Asymptomatic</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Tekanan Darah Istirahat (trestbps)</label>
+                                <input type="number" step="any" name="trestbps" class="form-control" value="{{ input_data.get('trestbps', 130) }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Kolesterol Serum mg/dl (chol)</label>
+                                <input type="number" step="any" name="chol" class="form-control" value="{{ input_data.get('chol', 240) }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Gula Darah Puasa > 120 (fbs)</label>
+                                <select name="fbs" class="form-select">
+                                    <option value="0" {% if input_data.get('fbs', 0) == 0 %}selected{% endif %}>0 - Tidak (<= 120 mg/dl)</option>
+                                    <option value="1" {% if input_data.get('fbs') == 1 %}selected{% endif %}>1 - Ya (> 120 mg/dl)</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Hasil EKG Istirahat (restecg: 0-2)</label>
+                                <select name="restecg" class="form-select">
+                                    <option value="0" {% if input_data.get('restecg', 0) == 0 %}selected{% endif %}>0 - Normal</option>
+                                    <option value="1" {% if input_data.get('restecg') == 1 %}selected{% endif %}>1 - Kelainan Gelombang ST-T</option>
+                                    <option value="2" {% if input_data.get('restecg') == 2 %}selected{% endif %}>2 - Hipertrofi Ventrikel Kiri</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Detak Jantung Maksimum (thalach)</label>
+                                <input type="number" step="any" name="thalach" class="form-control" value="{{ input_data.get('thalach', 150) }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Angina Akibat Olahraga (exang)</label>
+                                <select name="exang" class="form-select">
+                                    <option value="0" {% if input_data.get('exang', 0) == 0 %}selected{% endif %}>0 - Tidak</option>
+                                    <option value="1" {% if input_data.get('exang') == 1 %}selected{% endif %}>1 - Ya</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Depresi ST (oldpeak)</label>
+                                <input type="number" step="0.1" name="oldpeak" class="form-control" value="{{ input_data.get('oldpeak', 1.0) }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Kemiringan Segmen ST (slope: 0-2)</label>
+                                <select name="slope" class="form-select">
+                                    <option value="0" {% if input_data.get('slope', 0) == 0 %}selected{% endif %}>0 - Upsloping</option>
+                                    <option value="1" {% if input_data.get('slope') == 1 %}selected{% endif %}>1 - Flat</option>
+                                    <option value="2" {% if input_data.get('slope') == 2 %}selected{% endif %}>2 - Downsloping</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Jumlah Pembuluh Utama (ca: 0-4)</label>
+                                <input type="number" min="0" max="4" name="ca" class="form-control" value="{{ input_data.get('ca', 0) }}" required>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Thalassemia (thal: 0-3)</label>
+                                <select name="thal" class="form-select">
+                                    <option value="1" {% if input_data.get('thal', 1) == 1 %}selected{% endif %}>1 - Normal</option>
+                                    <option value="2" {% if input_data.get('thal') == 2 %}selected{% endif %}>2 - Fixed Defect</option>
+                                    <option value="3" {% if input_data.get('thal') == 3 %}selected{% endif %}>3 - Reversible Defect</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 d-grid">
+                            <button type="submit" class="btn btn-danger btn-lg">Prediksi Risiko Sekarang</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card-footer text-muted text-center small">
+                    Tugas Akhir 06 - Praktikum Pembelajaran Mesin | Ari Mauludin (301240044) - Kelas 5C
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
